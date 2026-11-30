@@ -1,43 +1,82 @@
-const MOCK_SERVER_URL = "https://2ed0ede1-ed65-4a97-870c-896daa36b457.mock.pstmn.io";
+// Switch between the Postman mock server (Lab 7) and the real Express backend (Lab 8).
+const MOCK_SERVER_URL = "https://2ed0ede1-ed65-4a97-870c-896daa36b457.mock.pstmn.io"; // <-- replace with YOUR Postman mock URL
+const LOCAL_SERVER_URL = "http://localhost:3000";
+const BASE_URL = LOCAL_SERVER_URL; // set to LOCAL_SERVER_URL for the integration check
+
+const request = async (path, options) => {
+  const response = await fetch(`${BASE_URL}${path}`, options);
+  if (!response.ok) {
+    throw new Error(`Request to ${path} failed with status ${response.status}`);
+  }
+  return response.json();
+};
+
+const jsonOptions = (method, body) => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
 
 export const getAllPosts = async () => {
-  // TODO:
-  // 1. Fetch all posts from `${MOCK_SERVER_URL}/posts`.
-  // 2. Handle non-ok responses (e.g., if (!response.ok) throw new Error(...)).
-  // 3. Parse and return the JSON data.
-  // 4. Wrap in a try...catch block to handle errors.
-  console.log("Students will implement getAllPosts here.");
-  // Return an empty array for now to prevent UI crashes.
-  return [];
+  try {
+    return await request("/posts");
+  } catch (error) {
+    console.error("getAllPosts failed:", error);
+    throw error;
+  }
 };
 
 export const getPostDetails = async (postId) => {
-  // TODO:
-  // 1. Fetch a single post from `${MOCK_SERVER_URL}/posts/${postId}`.
-  // 2. Fetch comments for that post from `${MOCK_SERVER_URL}/posts/${postId}/comments`.
-  // 3. Handle errors for *both* fetches.
-  // 4. Return an object containing both: { post: postData, comments: commentsData }
-  console.log(`Students will implement getPostDetails for post ${postId} here.`);
-  // Return mock data for now.
-  return { post: null, comments: [] };
+  try {
+    // The API has no GET /posts/:id route, so the post is looked up in the full list.
+    const [posts, comments] = await Promise.all([
+      request("/posts"),
+      request(`/posts/${postId}/comments`),
+    ]);
+    const post = posts.find((p) => String(p.id) === String(postId));
+    if (!post) throw new Error(`Post ${postId} not found`);
+    return { post, comments };
+  } catch (error) {
+    console.error(`getPostDetails failed for post ${postId}:`, error);
+    throw error;
+  }
 };
 
 export const createNewPost = async (newPostData) => {
-  // `newPostData` will be an object like { name: '...', content: '...' }
-  // TODO:
-  // 1. Send a `POST` request to `${MOCK_SERVER_URL}/posts`.
-  // 2. The request `method` should be `'POST'`.
-  // 3. The `headers` should include `'Content-Type': 'application/json'`.
-  // 4. The `body` should be `JSON.stringify(newPostData)`.
-  // 5. Handle errors.
-  console.log("Students will implement createNewPost here.", newPostData);
+  try {
+    return await request("/posts", jsonOptions("POST", newPostData));
+  } catch (error) {
+    console.error("createNewPost failed:", error);
+    throw error;
+  }
+};
+
+export const updatePost = async (postId, updatedData) => {
+  try {
+    return await request(`/posts/${postId}`, jsonOptions("PUT", updatedData));
+  } catch (error) {
+    console.error(`updatePost failed for post ${postId}:`, error);
+    throw error;
+  }
+};
+
+export const deletePost = async (postId) => {
+  try {
+    return await request(`/posts/${postId}`, { method: "DELETE" });
+  } catch (error) {
+    console.error(`deletePost failed for post ${postId}:`, error);
+    throw error;
+  }
 };
 
 export const createNewComment = async (postId, newCommentData) => {
-  // `newCommentData` will be an object like { comment: '...' }
-  // TODO:
-  // 1. Send a `POST` request to `${MOCK_SERVER_URL}/posts/${postId}/comments`.
-  // 2. Include the correct `method`, `headers`, and `body` (JSON-stringified).
-  // 3. Handle errors.
-  console.log(`Students will implement createNewComment for post ${postId} here.`, newCommentData);
+  try {
+    return await request(
+      `/posts/${postId}/comments`,
+      jsonOptions("POST", newCommentData)
+    );
+  } catch (error) {
+    console.error(`createNewComment failed for post ${postId}:`, error);
+    throw error;
+  }
 };
